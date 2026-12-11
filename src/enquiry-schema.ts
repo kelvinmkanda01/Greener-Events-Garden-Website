@@ -16,7 +16,8 @@ export const publicEnquirySchema = z.object({
   ).default(""),
   guestCount: z.union([z.literal(""), z.coerce.number().int().min(1).max(10000)]).optional().default(""),
   message: z.string().trim().min(10).max(3000),
-  website: optionalText(200)
+  website: optionalText(200),
+  channel: z.enum(["whatsapp", "email"])
 }).strict();
 
 export const enquiryStatusSchema = z.object({
