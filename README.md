@@ -35,8 +35,6 @@ No logos, photos, stock imagery or AI-generated images are included in this repo
 - Optional Cloudflare R2 direct image upload, verification, listing and safe deletion.
 - Media deletion is blocked while an image is referenced by draft or published content.
 - Health endpoint and automated unit tests.
-- Public event enquiry form with server-side validation, same-origin enforcement, IP-based rate limiting and a honeypot field.
-- Private PostgreSQL enquiry inbox for the single administrator, with status workflow (new, contacted, booked, declined, archived).
 
 ## Engineering principles
 
@@ -77,19 +75,20 @@ The API listens on `PORT` (default `3000`).
 
 Cloudflare R2 is optional during backend development. Either configure all five R2 values in `.env.example` or leave all five empty. Never expose R2 credentials in browser code.
 
+## Enquiries
+
+The public enquiry form prepares a message and opens a WhatsApp chat with the venue number configured in the published contact details. Visitors review the pre-filled message and must press Send in WhatsApp. The website does not submit enquiries to the server or store them in PostgreSQL. Configure the venue WhatsApp number in international format (country code plus number; digits only recommended).
+
 ## API
 
 Public:
 - `GET /health`
 - `GET /api/public/content`
-- `POST /api/public/enquiries`
 
 Administrator:
 - `POST /api/admin/login`
 - `POST /api/admin/logout`
 - `GET /api/admin/session`
-- `GET /api/admin/enquiries`
-- `PATCH /api/admin/enquiries/:id`
 - `GET /api/admin/content`
 - `PUT /api/admin/content`
 - `POST /api/admin/content/publish`
