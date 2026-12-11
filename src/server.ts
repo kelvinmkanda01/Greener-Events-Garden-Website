@@ -75,6 +75,7 @@ await app.register(helmet, {
       imgSrc: ["'self'", "https:", "data:"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+      frameSrc: ["'self'", "https://www.google.com/maps/", "https://maps.google.com/"],
       scriptSrc: ["'self'"],
       connectSrc: [
         "'self'",
