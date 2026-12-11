@@ -5,6 +5,7 @@ import {
   DeleteObjectCommand
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
 
 const ALLOWED_IMAGE_TYPES = new Map([
@@ -44,7 +45,7 @@ export async function createImageUploadUrl(
     throw Object.assign(new Error("Choose a supported image smaller than 10 MB."), { statusCode: 400 });
   }
 
-  const objectKey = `site-media/${crypto.randomUUID()}${extension}`;
+  const objectKey = `site-media/${randomUUID()}${extension}`;
   const uploadCommand = new PutObjectCommand({
     Bucket: config.R2_BUCKET_NAME,
     Key: objectKey,
