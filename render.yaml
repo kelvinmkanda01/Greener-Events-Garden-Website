@@ -2,7 +2,7 @@ services:
   - type: web
     name: greener-events-garden-api
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt
     buildCommand: npm install && npm run build
     startCommand: npm start
