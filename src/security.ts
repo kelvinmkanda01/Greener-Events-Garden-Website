@@ -41,6 +41,7 @@ export function clearSessionCookie(reply: FastifyReply): void {
 
 export async function createSession(email: string): Promise<string> {
   const sessionToken = randomBytes(32).toString("base64url");
+  await db.query("DELETE FROM admin_sessions WHERE expires_at <= NOW()");
   await db.query(
     `INSERT INTO admin_sessions (token_hash, email, expires_at)
      VALUES ($1, $2, NOW() + INTERVAL '${SESSION_TTL_HOURS} hours')`,
