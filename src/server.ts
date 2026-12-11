@@ -19,7 +19,8 @@ import {
   createImageUploadUrl,
   isAllowedImageType,
   isManagedMediaKey,
-  MAX_IMAGE_BYTES
+  MAX_IMAGE_BYTES,
+  verifyUploadedImage
 } from "./storage.js";
 
 const app = Fastify({
@@ -197,11 +198,17 @@ app.post("/api/admin/media/complete", {
   const data = parsed.data;
 
   if (
+    !config.r2Enabled ||
     !isManagedMediaKey(data.key) ||
     !isAllowedImageType(data.contentType) ||
     !data.publicUrl.startsWith(config.R2_PUBLIC_BASE_URL.replace(/\/$/, "") + "/")
   ) {
     return reply.code(400).send({ error: "Media object is not from the configured storage location." });
+  }
+
+  const verified = await verifyUploadedImage(data.key, data.contentType, data.sizeBytes);
+  if (!verified) {
+    return reply.code(400).send({ error: "The uploaded file could not be verified in media storage." });
   }
 
   const result = await db.query(
