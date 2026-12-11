@@ -23,3 +23,14 @@
 .legal-page.legal-in-footer .legal-copy p{color:#c8c3bb;max-width:850px}
 .site-footer:has(.legal-in-footer){padding-top:36px}
 @media(max-width:600px){.legal-page.legal-in-footer{padding:28px 20px 10px}.legal-page.legal-in-footer .legal-nav{gap:14px;flex-direction:column}}
+
+/* Full-page policy view: the footer is the page background, with no white canvas or return link. */
+body.legal-document{min-height:100vh;background:#101010;color:#eee}
+body.legal-document .site-header{display:none}
+body.legal-document .site-footer{min-height:100vh;width:100%;margin:0;padding:30px 0 24px;background:#101010;display:flex;flex-direction:column;justify-content:flex-start}
+body.legal-document .site-footer>h2,body.legal-document .site-footer>.footer-social,body.legal-document .site-footer>.footer-bottom{display:none}
+body.legal-document .legal-page.legal-in-footer{width:100%;max-width:none;min-height:100vh;margin:0;padding:34px max(24px,calc((100vw - 1100px)/2)) 56px;background:#101010;display:grid;grid-template-columns:1fr;align-content:start;gap:24px}
+body.legal-document .legal-page.legal-in-footer .legal-nav{width:100%;padding:0 0 18px;display:flex;flex-direction:row;flex-wrap:wrap;gap:24px;background:transparent;border-bottom:1px solid #3a3834}
+body.legal-document .legal-page.legal-in-footer .legal-copy{max-width:900px}
+body.legal-document .legal-page.legal-in-footer .legal-copy h1{margin:0 0 20px}
+@media(max-width:600px){body.legal-document .legal-page.legal-in-footer{padding:28px 20px 44px}body.legal-document .legal-page.legal-in-footer .legal-nav{flex-direction:column;gap:14px}}
