@@ -118,5 +118,29 @@ function render(c){
   }catch(error){status.textContent=error.message;status.classList.remove("success")}
  });
  const banner=document.getElementById("cookie-banner");if(!localStorage.getItem("geg-cookie-choice"))banner.style.display="block";banner?.querySelectorAll("[data-consent]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.consent==="manage"){document.getElementById("cookie-manage").hidden=false;return}localStorage.setItem("geg-cookie-choice",b.dataset.consent);banner.style.display="none"}));
+
+ // Progressive reveal and interaction motion. Content remains visible if JS observers are unavailable.
+ const motionTargets=document.querySelectorAll("main section, .content-card, .gallery-tile, .photo-placeholder, .map-panel, .enquiry-form");
+ if("IntersectionObserver" in window){
+  motionTargets.forEach((el,index)=>{el.classList.add("motion-ready");el.style.setProperty("--motion-delay",Math.min(index%4,3)*75+"ms")});
+  const revealObserver=new IntersectionObserver(entries=>{
+   entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");revealObserver.unobserve(entry.target)}});
+  },{threshold:0.12,rootMargin:"0px 0px -35px 0px"});
+  motionTargets.forEach(el=>revealObserver.observe(el));
+ }else{motionTargets.forEach(el=>el.classList.add("is-visible"))}
+ document.querySelectorAll("img").forEach(img=>{
+  img.classList.add("image-loading");
+  const done=()=>img.classList.add("image-loaded");
+  if(img.complete)done();else{img.addEventListener("load",done,{once:true});img.addEventListener("error",done,{once:true})}
+ });
+ document.querySelectorAll('a[href^="/"]').forEach(link=>{
+  link.addEventListener("click",event=>{
+   if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+   const target=new URL(link.href,location.href);
+   if(target.origin!==location.origin||target.pathname===location.pathname)return;
+   document.body.classList.add("page-leaving");
+  });
+ });
+
 }
 fetch(API+"/api/public/content",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw new Error("Unable to load published website content");return r.json()}).then(data=>render(data.content||emptyContent)).catch(()=>render(emptyContent));
