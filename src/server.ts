@@ -75,7 +75,10 @@ await app.register(helmet, {
       imgSrc: ["'self'", "https:", "data:"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       scriptSrc: ["'self'"],
-      connectSrc: ["'self'"],
+      connectSrc: [
+        "'self'",
+        ...(config.r2Enabled ? ["https://" + config.R2_ACCOUNT_ID + ".r2.cloudflarestorage.com"] : [])
+      ],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"]
     }
