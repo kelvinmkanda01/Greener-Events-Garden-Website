@@ -215,21 +215,43 @@ app.post("/api/admin/content/publish", {
   const parsed = publishSchema.safeParse(request.body);
   if (!parsed.success) return reply.code(400).send({ error: "A valid draft version is required." });
 
+  const currentDraft = await db.query(
+    "SELECT draft_content, version FROM site_content WHERE id = 1"
+  );
+  const draftRow = currentDraft.rows[0];
+  if (!draftRow || draftRow.version !== parsed.data.expectedVersion) {
+    return reply.code(409).send({
+      error: "The draft changed before it could be published. Reload and review the latest version.",
+      currentVersion: draftRow?.version ?? null
+    });
+  }
+
+  const validatedDraft = siteContentSchema.safeParse(draftRow.draft_content);
+  if (!validatedDraft.success) {
+    return reply.code(422).send({
+      error: "The saved draft is not ready to publish. Review and save the required content first.",
+      details: validatedDraft.error.issues.map((issue) => ({
+        path: issue.path.join("."),
+        message: issue.message
+      }))
+    });
+  }
+
   const published = await db.query(
     `UPDATE site_content
-     SET published_content = draft_content,
+     SET published_content = $1::jsonb,
          published_at = NOW(),
-         published_by = $1
-     WHERE id = 1 AND version = $2
+         published_by = $2
+     WHERE id = 1 AND version = $3
      RETURNING version, published_at`,
-    [request.admin?.email ?? config.ADMIN_EMAIL, parsed.data.expectedVersion]
+    [JSON.stringify(validatedDraft.data), request.admin?.email ?? config.ADMIN_EMAIL, parsed.data.expectedVersion]
   );
 
   if (!published.rowCount) {
-    const current = await db.query("SELECT version FROM site_content WHERE id = 1");
+    const latest = await db.query("SELECT version FROM site_content WHERE id = 1");
     return reply.code(409).send({
       error: "The draft changed before it could be published. Reload and review the latest version.",
-      currentVersion: current.rows[0]?.version ?? null
+      currentVersion: latest.rows[0]?.version ?? null
     });
   }
 
