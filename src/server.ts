@@ -99,6 +99,15 @@ app.setErrorHandler((error, request, reply) => {
   });
 });
 
+// Admin responses contain private drafts and session state; prevent browser and proxy caching.
+app.addHook("onSend", async (request, reply, payload) => {
+  if (request.url.startsWith("/api/admin/")) {
+    reply.header("Cache-Control", "private, no-store");
+    reply.header("Pragma", "no-cache");
+  }
+  return payload;
+});
+
 app.get("/health", async (_request, reply) => {
   await db.query("SELECT 1");
   return reply.send({ status: "ok", service: "greener-events-garden-api" });
@@ -202,7 +211,7 @@ app.put("/api/admin/content", {
 
   const saved = await db.query(
     `UPDATE site_content
-     SET draft_content = $1::jsonb, content = $1::jsonb,
+     SET draft_content = $1::jsonb,
          version = version + 1, updated_at = NOW()
      WHERE id = 1 AND version = $2
      RETURNING draft_content, version, updated_at, published_at`,
@@ -354,33 +363,51 @@ app.delete("/api/admin/media/:id", {
   const parsed = mediaIdSchema.safeParse(request.params);
   if (!parsed.success) return reply.code(400).send({ error: "Invalid media identifier." });
 
-  const found = await db.query(
-    "SELECT id, object_key, public_url FROM media_assets WHERE id = $1",
-    [parsed.data.id]
-  );
-  const asset = found.rows[0];
-  if (!asset) return reply.code(404).send({ error: "Media asset was not found." });
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "SELECT id, object_key, public_url FROM media_assets WHERE id = $1 FOR UPDATE",
+      [parsed.data.id]
+    );
+    const asset = found.rows[0];
+    if (!asset) {
+      await client.query("ROLLBACK");
+      return reply.code(404).send({ error: "Media asset was not found." });
+    }
 
-  const referenced = await db.query(
-    `SELECT
-       position($1 in draft_content::text) > 0
-       OR position($1 in published_content::text) > 0 AS in_use
-     FROM site_content WHERE id = 1`,
-    [asset.public_url]
-  );
-  if (referenced.rows[0]?.in_use) {
-    return reply.code(409).send({
-      error: "This image is currently used by website content. Replace or remove those references before deleting it."
-    });
+    // Lock the content row so a concurrent save cannot add a reference after this check.
+    await client.query("SELECT id FROM site_content WHERE id = 1 FOR UPDATE");
+    const referenced = await client.query(
+      `SELECT
+         position($1 in draft_content::text) > 0
+         OR position($1 in published_content::text) > 0 AS in_use
+       FROM site_content WHERE id = 1`,
+      [asset.public_url]
+    );
+    if (referenced.rows[0]?.in_use) {
+      await client.query("ROLLBACK");
+      return reply.code(409).send({
+        error: "This image is currently used by website content. Replace or remove those references before deleting it."
+      });
+    }
+
+    if (!isManagedMediaKey(asset.object_key)) {
+      await client.query("ROLLBACK");
+      return reply.code(400).send({ error: "This media object is outside the managed storage area." });
+    }
+
+    // Keep the content-row lock while deleting the object to prevent a new reference racing this check.
+    await deleteManagedImage(asset.object_key);
+    await client.query("DELETE FROM media_assets WHERE id = $1", [asset.id]);
+    await client.query("COMMIT");
+    return reply.send({ deleted: true, id: asset.id });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
   }
-
-  if (!isManagedMediaKey(asset.object_key)) {
-    return reply.code(400).send({ error: "This media object is outside the managed storage area." });
-  }
-
-  await deleteManagedImage(asset.object_key);
-  await db.query("DELETE FROM media_assets WHERE id = $1", [asset.id]);
-  return reply.send({ deleted: true, id: asset.id });
 });
 
 app.get("/", async (_request, reply) => reply.sendFile("index.html"));
