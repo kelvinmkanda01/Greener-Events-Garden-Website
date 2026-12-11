@@ -16,6 +16,7 @@ const { emptySiteContent, siteContentSchema } = await import("./content-schema.j
 
 test("the initial content document is valid and contains no image assets", () => {
   const parsed = siteContentSchema.safeParse(emptySiteContent);
+  if (!parsed.success) assert.fail(JSON.stringify(parsed.error.issues));
   assert.equal(parsed.success, true);
   assert.equal(emptySiteContent.hero.backgroundImageUrl, "");
   assert.equal(emptySiteContent.about.imageUrl, "");
@@ -49,5 +50,7 @@ test("accepts images only from the configured Cloudflare media path", () => {
       backgroundImageUrl: "https://media.example.test/assets/site-media/550e8400-e29b-41d4-a716-446655440000.webp"
     }
   };
-  assert.equal(siteContentSchema.safeParse(withManagedImage).success, true);
+  const parsed = siteContentSchema.safeParse(withManagedImage);
+  if (!parsed.success) assert.fail(JSON.stringify(parsed.error.issues));
+  assert.equal(parsed.success, true);
 });
