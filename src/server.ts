@@ -175,15 +175,22 @@ app.get("/api/admin/session", async (request, reply) => {
 
 app.get("/api/admin/content", {
   preHandler: adminPreHandler
-}, async (_request, reply) => {
+}, async (request, reply) => {
   const result = await db.query(
     "SELECT draft_content, version, updated_at, published_at FROM site_content WHERE id = 1"
   );
   const row = result.rows[0];
+  const storedDraft = row?.draft_content && Object.keys(row.draft_content).length > 0
+    ? row.draft_content
+    : emptySiteContent;
+  const validatedDraft = siteContentSchema.safeParse(storedDraft);
+  if (!validatedDraft.success) {
+    request.log.error({ issues: validatedDraft.error.issues }, "Saved draft content failed validation");
+    return reply.code(503).send({ error: "Saved draft content is temporarily unavailable." });
+  }
+
   return reply.send({
-    content: row?.draft_content && Object.keys(row.draft_content).length > 0
-      ? row.draft_content
-      : emptySiteContent,
+    content: validatedDraft.data,
     version: row?.version ?? 1,
     updatedAt: row?.updated_at ?? null,
     publishedAt: row?.published_at ?? null
