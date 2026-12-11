@@ -75,10 +75,18 @@ function render(c){
   const data=new FormData(enquiryForm);
   const payload=Object.fromEntries(data.entries());
   payload.channel=channel;
-  const response=await fetch(API+"/api/public/enquiries",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(result.error||"We couldn't record your enquiry. Please try again.");
-  return result;
+  const actionButtons=[...enquiryForm.querySelectorAll("button")];
+  enquiryForm.classList.add("is-submitting");
+  actionButtons.forEach(button=>{button.disabled=true;button.setAttribute("aria-busy","true")});
+  try{
+   const response=await fetch(API+"/api/public/enquiries",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||"We couldn't record your enquiry. Please try again.");
+   return result;
+  }finally{
+   enquiryForm.classList.remove("is-submitting");
+   actionButtons.forEach(button=>{button.disabled=false;button.removeAttribute("aria-busy")});
+  }
  };
  enquiryForm?.addEventListener("submit",async e=>{
   e.preventDefault();
