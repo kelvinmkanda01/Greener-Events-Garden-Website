@@ -16,6 +16,10 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm audit --audit-level=moderate
-      - name: Check browser JavaScript syntax\n        run: |\n          node --check public/assets/site.js\n          node --check public/assets/admin.js\n      - run: npm test
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check public/assets/site.js
+          node --check public/assets/admin.js
+      - run: npm test
       - run: npm run typecheck
       - run: npm run build
