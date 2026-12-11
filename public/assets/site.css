@@ -13,3 +13,13 @@
 
 /* Compact legal policy layout */
 .legal-page{max-width:1100px;margin:0 auto;padding:28px 28px 44px;min-height:0;align-items:start;gap:36px}.legal-nav{padding:18px;gap:14px}.legal-copy h1{margin:0 0 18px}.legal-page[hidden]{display:none!important}.site-header{position:sticky;top:0;background:#090909;color:#fff}.site-header .main-nav a[aria-current="page"]{color:var(--champagne)}
+
+/* Legal pages live inside the dark site footer, with no separate white page or return button. */
+.legal-page.legal-in-footer{position:static;width:100%;max-width:1100px;margin:0 auto;padding:34px 28px 12px;display:grid;grid-template-columns:1fr;gap:22px;background:#101010;color:#eee;text-align:left}
+.legal-page.legal-in-footer .legal-nav{display:flex;flex-wrap:wrap;gap:22px;padding:0;background:transparent;color:#eee;border-bottom:1px solid #3a3834;padding-bottom:18px}
+.legal-page.legal-in-footer .legal-nav a,.legal-page.legal-in-footer .legal-copy a{color:#d2bd91}
+.legal-page.legal-in-footer .legal-copy h1{font-size:clamp(34px,5vw,48px);color:#f4f0e9;margin:0 0 18px}
+.legal-page.legal-in-footer .legal-copy h2{color:#e8dfd0}
+.legal-page.legal-in-footer .legal-copy p{color:#c8c3bb;max-width:850px}
+.site-footer:has(.legal-in-footer){padding-top:36px}
+@media(max-width:600px){.legal-page.legal-in-footer{padding:28px 20px 10px}.legal-page.legal-in-footer .legal-nav{gap:14px;flex-direction:column}}
