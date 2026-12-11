@@ -27,6 +27,7 @@ import {
   isAllowedPublicMediaUrl
 } from "./storage.js";
 import { emptySiteContent, siteContentSchema } from "./content-schema.js";
+import { publicEnquirySchema, enquiryStatusSchema } from "./enquiry-schema.js";
 
 const app = Fastify<RawServerDefault>({
   logger: true,
@@ -113,6 +114,46 @@ app.addHook("onSend", async (request, reply, payload) => {
 app.get("/health", async (_request, reply) => {
   await db.query("SELECT 1");
   return reply.send({ status: "ok", service: "greener-events-garden-api" });
+});
+
+app.post("/api/public/enquiries", {
+  config: { rateLimit: { max: 5, timeWindow: "15 minutes" } }
+}, async (request, reply) => {
+  const parsed = publicEnquirySchema.safeParse(request.body);
+  if (!parsed.success) return reply.code(400).send({ error: "Please check your enquiry details and try again." });
+  const data = parsed.data;
+  if (data.website) return reply.code(202).send({ recorded: true });
+  const channel = (request.body as { channel?: unknown })?.channel;
+  if (channel !== "whatsapp" && channel !== "email") return reply.code(400).send({ error: "Choose WhatsApp or email." });
+  const result = await db.query(
+    `INSERT INTO event_enquiries
+      (name,email,phone,event_type,event_date,guest_count,message,contact_channel)
+     VALUES ($1,$2,$3,$4,$5,NULLIF($6,'')::integer,$7,$8)
+     RETURNING id, status, contact_channel, created_at`,
+    [data.name,data.email,data.phone,data.eventType,data.eventDate || null,String(data.guestCount ?? ""),data.message,channel]
+  );
+  return reply.code(201).send({ recorded: true, enquiry: result.rows[0] });
+});
+
+app.get("/api/admin/enquiries", { preHandler: adminPreHandler }, async (request, reply) => {
+  const result = await db.query(
+    `SELECT id,name,email,phone,event_type,event_date,guest_count,message,status,contact_channel,created_at,updated_at
+     FROM event_enquiries ORDER BY created_at DESC LIMIT 300`
+  );
+  return reply.send({ enquiries: result.rows });
+});
+
+app.patch("/api/admin/enquiries/:id", { preHandler: sameOriginAdminPreHandler }, async (request, reply) => {
+  const params = z.object({ id: z.string().uuid() }).safeParse(request.params);
+  const body = enquiryStatusSchema.safeParse(request.body);
+  if (!params.success || !body.success) return reply.code(400).send({ error: "Invalid enquiry update." });
+  const result = await db.query(
+    `UPDATE event_enquiries SET status=$1, updated_at=NOW() WHERE id=$2
+     RETURNING id,status,updated_at`,
+    [body.data.status,params.data.id]
+  );
+  if (!result.rowCount) return reply.code(404).send({ error: "Enquiry not found." });
+  return reply.send({ enquiry: result.rows[0] });
 });
 
 app.get("/api/public/content", async (request, reply) => {
