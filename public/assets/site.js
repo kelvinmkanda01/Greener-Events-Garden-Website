@@ -56,7 +56,16 @@ function render(c){
    "I look forward to hearing from you."
   ].filter((line,index)=>line!==""||[1,3,10].includes(index)).join("\n");
  };
- enquiryForm?.addEventListener("submit",e=>{
+ const recordEnquiry=async channel=>{
+  const data=new FormData(enquiryForm);
+  const payload=Object.fromEntries(data.entries());
+  payload.channel=channel;
+  const response=await fetch(API+"/api/public/enquiries",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"We couldn't record your enquiry. Please try again.");
+  return result;
+ };
+ enquiryForm?.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!enquiryForm.reportValidity())return;
   const status=enquiryForm.querySelector(".form-status");
@@ -66,14 +75,16 @@ function render(c){
    status.classList.remove("success");
    return;
   }
-  const whatsappUrl="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(buildEnquiryMessage());
-  const link=document.createElement("a");
-  link.href=whatsappUrl;link.target="_blank";link.rel="noopener noreferrer";
-  document.body.append(link);link.click();link.remove();
-  status.textContent="WhatsApp has opened with your enquiry written out. Review the message and press Send in WhatsApp. It is not sent until you press Send.";
-  status.classList.add("success");
+  const popup=window.open("about:blank","_blank");
+  try{
+   await recordEnquiry("whatsapp");
+   const whatsappUrl="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(buildEnquiryMessage());
+   if(popup)popup.location.href=whatsappUrl;else window.location.href=whatsappUrl;
+   status.textContent="Your enquiry has been recorded. WhatsApp is opening with your message ready. Review it and press Send.";
+   status.classList.add("success");
+  }catch(error){popup?.close();status.textContent=error.message;status.classList.remove("success")}
  });
- document.getElementById("send-email")?.addEventListener("click",()=>{
+ document.getElementById("send-email")?.addEventListener("click",async()=>{
   if(!enquiryForm.reportValidity())return;
   const status=enquiryForm.querySelector(".form-status");
   const recipient=String(c.contact?.email||"").trim();
@@ -84,9 +95,12 @@ function render(c){
   }
   const subject=encodeURIComponent("Event enquiry — Greener Events Garden");
   const body=encodeURIComponent(buildEnquiryMessage());
-  window.location.href="mailto:"+encodeURIComponent(recipient)+"?subject="+subject+"&body="+body;
-  status.textContent="Your email application should open with the enquiry already written. Review it and press Send to contact the venue.";
-  status.classList.add("success");
+  try{
+   await recordEnquiry("email");
+   window.location.href="mailto:"+encodeURIComponent(recipient)+"?subject="+subject+"&body="+body;
+   status.textContent="Your enquiry has been recorded. Your email application will open with the message ready. Review it and press Send.";
+   status.classList.add("success");
+  }catch(error){status.textContent=error.message;status.classList.remove("success")}
  });
  const banner=document.getElementById("cookie-banner");if(!localStorage.getItem("geg-cookie-choice"))banner.style.display="block";banner?.querySelectorAll("[data-consent]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.consent==="manage"){document.getElementById("cookie-manage").hidden=false;return}localStorage.setItem("geg-cookie-choice",b.dataset.consent);banner.style.display="none"}));
 }
