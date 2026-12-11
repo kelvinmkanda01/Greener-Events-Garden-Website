@@ -22,23 +22,15 @@ function render(c){
  ${c.services.items?.length?'<section class="optional-section" id="services"><h2>Our offerings</h2><p>'+esc(c.services.description)+'</p><div class="content-cards">'+c.services.items.map(x=>'<article class="content-card">'+(x.imageUrl?'<img src="'+esc(x.imageUrl)+'" alt="'+esc(x.altText)+'" loading="lazy">':'')+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.description)+'</p></article>').join("")+'</div></section>':''}
  ${c.events.items?.length?'<section class="optional-section" id="events"><h2>'+esc(c.events.heading||"Events")+'</h2><p>'+esc(c.events.description)+'</p><div class="content-cards">'+c.events.items.map(x=>'<article class="content-card">'+(x.imageUrl?'<img src="'+esc(x.imageUrl)+'" alt="'+esc(x.altText)+'" loading="lazy">':'')+'<h3>'+esc(x.title)+'</h3><p>'+esc(x.description)+'</p></article>').join("")+'</div></section>':''}
  <section class="location-section" id="location"><div class="location-copy"><p class="script-heading small">Find us</p><h2>Visit Greener Events Garden</h2><p>${esc(c.venue.description||"We look forward to welcoming you. Use the map to plan your visit.")}</p>${c.venue.address?'<p class="location-address">'+esc(c.venue.address)+'</p>':''}${c.venue.hours?'<p class="location-hours">'+esc(c.venue.hours)+'</p>':''}</div><div class="map-panel">${mapEmbedUrl?'<iframe src="'+esc(mapEmbedUrl)+'" title="Google Maps location for Greener Events Garden" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>':'<div class="map-placeholder"><strong>GOOGLE MAPS LOCATION</strong><p>The exact venue map will appear here after the owner shares the correct Google Maps pin.</p></div>'}${mapLink?'<a class="map-directions" href="'+esc(safeUrl(mapLink))+'" target="_blank" rel="noopener noreferrer">OPEN IN GOOGLE MAPS ↗</a>':''}</div></section>
- <section class="contact-section" id="contact"><div class="contact-copy"><p class="script-heading small">Get in touch</p><h2>Let's celebrate</h2><p>Tell us about the occasion you're planning. Our team would love to hear from you.</p><div class="contact-details">${c.contact.phone?'<div>PHONE · <a href="tel:'+esc(c.contact.phone)+'">'+esc(c.contact.phone)+'</a></div>':''}${c.contact.email?'<div>EMAIL · <a href="mailto:'+esc(c.contact.email)+'">'+esc(c.contact.email)+'</a></div>':''}${c.contact.whatsapp?'<div>WHATSAPP · <a href="'+esc(safeUrl('https://wa.me/'+c.contact.whatsapp.replace(/\D/g,'')))+'">Message us</a></div>':''}${c.contact.address?'<div>LOCATION · '+esc(c.contact.address)+'</div>':''}</div></div><form class="enquiry-form" id="enquiry"><label>Your name<input name="name" autocomplete="name" required></label><label>Email address<input name="email" type="email" autocomplete="email" required></label><label>Phone number<input name="phone" type="tel" autocomplete="tel"></label><label>Event type<select name="eventType"><option value="">Select an event type</option><option>Wedding</option><option>Birthday</option><option>Corporate event</option><option>Private celebration</option><option>Other</option></select></label><label>Preferred date<input name="eventDate" type="date"></label><label>Estimated number of guests<input name="guestCount" type="number" min="1" max="10000" inputmode="numeric"></label><label>Message<textarea name="message" minlength="10" maxlength="3000" required></textarea></label><div class="form-trap" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div><button type="submit">CONTINUE TO WHATSAPP</button><p class="form-status" role="status" aria-live="polite">Your details will be prepared in WhatsApp. You will review the message and press Send.</p></form></section>
+ <section class="contact-section" id="contact"><div class="contact-copy"><p class="script-heading small">Get in touch</p><h2>Let's celebrate</h2><p>Tell us about the occasion you're planning. Our team would love to hear from you.</p><div class="contact-details">${c.contact.phone?'<div>PHONE · <a href="tel:'+esc(c.contact.phone)+'">'+esc(c.contact.phone)+'</a></div>':''}${c.contact.email?'<div>EMAIL · <a href="mailto:'+esc(c.contact.email)+'">'+esc(c.contact.email)+'</a></div>':''}${c.contact.whatsapp?'<div>WHATSAPP · <a href="'+esc(safeUrl('https://wa.me/'+c.contact.whatsapp.replace(/\D/g,'')))+'">Message us</a></div>':''}${c.contact.address?'<div>LOCATION · '+esc(c.contact.address)+'</div>':''}</div></div><form class="enquiry-form" id="enquiry"><label>Your name<input name="name" autocomplete="name" required></label><label>Email address<input name="email" type="email" autocomplete="email" required></label><label>Phone number<input name="phone" type="tel" autocomplete="tel"></label><label>Event type<select name="eventType"><option value="">Select an event type</option><option>Wedding</option><option>Birthday</option><option>Corporate event</option><option>Private celebration</option><option>Other</option></select></label><label>Preferred date<input name="eventDate" type="date"></label><label>Estimated number of guests<input name="guestCount" type="number" min="1" max="10000" inputmode="numeric"></label><label>Message<textarea name="message" minlength="10" maxlength="3000" required></textarea></label><div class="form-trap" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div><div class="enquiry-actions"><button type="submit">SEND VIA WHATSAPP</button><button type="button" class="email-option" id="send-email">SEND VIA EMAIL</button></div><p class="form-status" role="status" aria-live="polite">Choose WhatsApp or email. Your message will be prepared for you to review and send.</p></form></section>
  </main><footer class="site-footer"><h2>FOLLOW ALONG</h2><div class="footer-social">${(c.socialLinks||[]).map(s=>'<a href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer">'+esc(s.label||s.platform)+'</a>').join("")}</div><div class="footer-bottom"><div>${esc(c.footer.description||"Greener Events Garden")}</div><div>${esc(c.footer.copyright||"© Greener Events Garden. All rights reserved.")}</div><div class="footer-links"><a href="#terms" data-legal="terms">TERMS & CONDITIONS</a><a href="#privacy" data-legal="privacy">PRIVACY POLICY</a><a href="#cookies" data-legal="cookies">COOKIES POLICY</a></div></div></footer>
  <section class="legal-page" id="legal-page" hidden><aside class="legal-nav"><a href="#" data-legal="terms">Terms & Conditions</a><a href="#" data-legal="privacy">Privacy Policy</a><a href="#" data-legal="cookies">Cookies Policy</a></aside><article class="legal-copy"><a href="#home">← Back to website</a><h1 id="legal-title"></h1><div id="legal-body"></div></article></section>
  <aside class="cookie-banner" id="cookie-banner" aria-label="Cookie preferences"><strong>Cookie preferences</strong><p>We use essential storage to remember your cookie choice. Optional analytics or marketing cookies will not be enabled unless you choose to allow them.</p><div class="cookie-actions"><button data-consent="accept">Accept all</button><button data-consent="reject">Reject optional</button><button data-consent="manage">Manage</button></div><div id="cookie-manage" hidden><p>Only essential site functionality is active. No analytics or advertising cookies are configured.</p><button data-consent="reject">Save essential only</button></div></aside>`;
  const menu=document.querySelector(".menu-toggle"),nav=document.querySelector(".main-nav");menu?.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));menu.textContent=open?"×":"☰"});nav?.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menu?.setAttribute("aria-expanded","false")}));
  document.querySelectorAll("[data-legal]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const key=a.dataset.legal;document.getElementById("legal-title").textContent=({terms:"Terms & Conditions",privacy:"Privacy Policy",cookies:"Cookies Policy"})[key];const body=document.getElementById("legal-body");body.replaceChildren();(c.legal?.[key]||"This policy is being prepared by the website owner.").split(/\n+/).filter(Boolean).forEach(line=>{const p=document.createElement("p");p.textContent=line;body.append(p)});document.getElementById("legal-page").hidden=false;document.querySelector("main").hidden=true;document.querySelector('#legal-page a[href="#home"]')?.addEventListener("click",ev=>{ev.preventDefault();document.getElementById("legal-page").hidden=true;document.querySelector("main").hidden=false;window.scrollTo(0,0)},{once:true});window.scrollTo(0,0)}));
- document.getElementById("enquiry")?.addEventListener("submit",e=>{
-  e.preventDefault();
-  const form=e.currentTarget;
-  const status=form.querySelector(".form-status");
-  const data=new FormData(form);
-  const phoneDigits=String(c.contact?.whatsapp||"").replace(/\D/g,"");
-  if(phoneDigits.length<8||phoneDigits.length>15){
-   status.textContent="WhatsApp enquiries are not available yet. Please contact the venue using the details shown on this page.";
-   status.classList.remove("success");
-   return;
-  }
+ const enquiryForm=document.getElementById("enquiry");
+ const buildEnquiryMessage=()=>{
+  const data=new FormData(enquiryForm);
   const name=String(data.get("name")||"").trim();
   const email=String(data.get("email")||"").trim();
   const phone=String(data.get("phone")||"").trim();
@@ -46,7 +38,7 @@ function render(c){
   const eventDate=String(data.get("eventDate")||"").trim();
   const guestCount=String(data.get("guestCount")||"").trim();
   const message=String(data.get("message")||"").trim();
-  const lines=[
+  return [
    "Hello Greener Events Garden,",
    "",
    "I would like to make an event enquiry.",
@@ -62,16 +54,38 @@ function render(c){
    message,
    "",
    "I look forward to hearing from you."
-  ].filter((line,index)=>line!==""||index===1||index===3||index===10);
-  const whatsappUrl="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(lines.join("\n"));
+  ].filter((line,index)=>line!==""||[1,3,10].includes(index)).join("\n");
+ };
+ enquiryForm?.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!enquiryForm.reportValidity())return;
+  const status=enquiryForm.querySelector(".form-status");
+  const phoneDigits=String(c.contact?.whatsapp||"").replace(/\D/g,"");
+  if(phoneDigits.length<8||phoneDigits.length>15){
+   status.textContent="The venue's WhatsApp number has not been added yet. Please use the email option or the contact details on this page.";
+   status.classList.remove("success");
+   return;
+  }
+  const whatsappUrl="https://wa.me/"+phoneDigits+"?text="+encodeURIComponent(buildEnquiryMessage());
   const link=document.createElement("a");
-  link.href=whatsappUrl;
-  link.target="_blank";
-  link.rel="noopener noreferrer";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  status.textContent="WhatsApp has opened with your enquiry written out. Please review the message and press Send in WhatsApp. Your enquiry is not sent until you do.";
+  link.href=whatsappUrl;link.target="_blank";link.rel="noopener noreferrer";
+  document.body.append(link);link.click();link.remove();
+  status.textContent="WhatsApp has opened with your enquiry written out. Review the message and press Send in WhatsApp. It is not sent until you press Send.";
+  status.classList.add("success");
+ });
+ document.getElementById("send-email")?.addEventListener("click",()=>{
+  if(!enquiryForm.reportValidity())return;
+  const status=enquiryForm.querySelector(".form-status");
+  const recipient=String(c.contact?.email||"").trim();
+  if(!recipient){
+   status.textContent="The venue's email address has not been added yet. Please use WhatsApp or the contact details on this page.";
+   status.classList.remove("success");
+   return;
+  }
+  const subject=encodeURIComponent("Event enquiry — Greener Events Garden");
+  const body=encodeURIComponent(buildEnquiryMessage());
+  window.location.href="mailto:"+encodeURIComponent(recipient)+"?subject="+subject+"&body="+body;
+  status.textContent="Your email application should open with the enquiry already written. Review it and press Send to contact the venue.";
   status.classList.add("success");
  });
  const banner=document.getElementById("cookie-banner");if(!localStorage.getItem("geg-cookie-choice"))banner.style.display="block";banner?.querySelectorAll("[data-consent]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.consent==="manage"){document.getElementById("cookie-manage").hidden=false;return}localStorage.setItem("geg-cookie-choice",b.dataset.consent);banner.style.display="none"}));
