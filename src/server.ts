@@ -73,7 +73,8 @@ await app.register(helmet, {
     directives: {
       defaultSrc: ["'self'"],
       imgSrc: ["'self'", "https:", "data:"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
       scriptSrc: ["'self'"],
       connectSrc: [
         "'self'",
