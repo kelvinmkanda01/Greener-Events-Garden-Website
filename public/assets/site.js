@@ -141,14 +141,7 @@ function render(c){
   const done=()=>img.classList.add("image-loaded");
   if(img.complete)done();else{img.addEventListener("load",done,{once:true});img.addEventListener("error",done,{once:true})}
  });
- document.querySelectorAll('a[href^="/"]').forEach(link=>{
-  link.addEventListener("click",event=>{
-   if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
-   const target=new URL(link.href,location.href);
-   if(target.origin!==location.origin||target.pathname===location.pathname)return;
-   document.body.classList.add("page-leaving");
-  });
- });
+ // Native page navigation is retained; no page-dimming transition is applied.
 
 }
 fetch(API+"/api/public/content",{headers:{Accept:"application/json"}}).then(r=>{if(!r.ok)throw new Error("Unable to load published website content");return r.json()}).then(data=>render(data.content||emptyContent)).catch(()=>render(emptyContent));
