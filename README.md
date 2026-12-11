@@ -35,6 +35,8 @@ No logos, photos, stock imagery or AI-generated images are included in this repo
 - Optional Cloudflare R2 direct image upload, verification, listing and safe deletion.
 - Media deletion is blocked while an image is referenced by draft or published content.
 - Health endpoint and automated unit tests.
+- Public event enquiry form with server-side validation, same-origin enforcement, IP-based rate limiting and a honeypot field.
+- Private PostgreSQL enquiry inbox for the single administrator, with status workflow (new, contacted, booked, declined, archived).
 
 ## Engineering principles
 
@@ -80,6 +82,9 @@ Cloudflare R2 is optional during backend development. Either configure all five 
 Public:
 - `GET /health`
 - `GET /api/public/content`
+- `POST /api/public/enquiries`
+- `GET /api/admin/enquiries`
+- `PATCH /api/admin/enquiries/:id`
 
 Administrator:
 - `POST /api/admin/login`
