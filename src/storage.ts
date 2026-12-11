@@ -1,7 +1,6 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "node:crypto";
-import { extname } from "node:path";
 import { config } from "./config.js";
 
 const allowedTypes = new Map([
@@ -40,8 +39,7 @@ export async function createImageUploadUrl(
     throw Object.assign(new Error("Unsupported image type or file size."), { statusCode: 400 });
   }
 
-  const safeName = extname(originalName).toLowerCase() === extension ? extension : extension;
-  const key = `site-media/${randomUUID()}${safeName}`;
+  const key = `site-media/${randomUUID()}${extension}`;
   const command = new PutObjectCommand({
     Bucket: config.R2_BUCKET_NAME,
     Key: key,
@@ -51,6 +49,16 @@ export async function createImageUploadUrl(
   const uploadUrl = await getSignedUrl(client, command, { expiresIn: 300 });
   const publicUrl = `${config.R2_PUBLIC_BASE_URL.replace(/\/$/, "")}/${key}`;
   return { key, uploadUrl, publicUrl };
+}
+
+export async function verifyUploadedImage(key: string, expectedType: string, expectedSize: number): Promise<boolean> {
+  if (!client || !config.r2Enabled) return false;
+  try {
+    const result = await client.send(new HeadObjectCommand({ Bucket: config.R2_BUCKET_NAME, Key: key }));
+    return result.ContentType === expectedType && result.ContentLength === expectedSize;
+  } catch {
+    return false;
+  }
 }
 
 export function isManagedMediaKey(key: string): boolean {
