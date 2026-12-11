@@ -120,3 +120,12 @@ html,body,button,input,textarea,select,option,a,p,span,small,strong,em,label,h1,
 .home-introduction p:not(.eyebrow),.story-values p:not(.eyebrow),.page-intro>p:last-child{overflow:visible!important;display:block!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;max-height:none!important;white-space:normal!important;overflow-wrap:anywhere;word-break:normal}
 .home-introduction h2,.home-introduction p,.home-visit h2,.home-visit p{max-height:none!important;overflow:visible!important}
 @media(max-width:700px){.home-introduction{grid-template-columns:1fr!important;gap:28px!important;padding:56px 24px!important}.home-visit{padding:56px 24px!important}.page-intro{padding:128px 22px 48px!important}}
+
+/* Brand lockup and consistent occasion heading */
+.site-header{width:100%;box-sizing:border-box;min-width:0;gap:clamp(10px,2vw,28px)}
+.site-header .wordmark{display:block;flex:0 1 auto;min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;line-height:1.05;font-family:'Nunito',sans-serif!important;font-style:normal!important;font-weight:900!important;font-size:clamp(17px,2.1vw,30px)!important;letter-spacing:-.045em!important;color:#3f7135!important}
+.site-header .main-nav{min-width:0;flex:1 1 auto}
+.site-header .social-nav{flex:0 1 auto;min-width:0}
+.empty-content h2{font-family:'Nunito',sans-serif!important;font-style:normal!important;font-weight:800!important;font-size:clamp(25px,3vw,38px)!important;line-height:1.2!important;letter-spacing:-.025em!important;color:#34452e!important}
+@media(max-width:900px){.site-header{padding:14px 20px!important;gap:12px!important}.site-header .wordmark{font-size:clamp(17px,3vw,24px)!important;max-width:calc(100% - 58px)}.site-header .main-nav{flex:0 0 auto}}
+@media(max-width:480px){.site-header{padding:12px 14px!important;min-height:70px!important}.site-header .wordmark{font-size:clamp(16px,4.2vw,20px)!important;max-width:calc(100vw - 90px);line-height:1.02}.site-header .menu-toggle{flex:0 0 auto}.site-header .social-nav{display:none!important}}
