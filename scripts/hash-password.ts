@@ -1,21 +1,58 @@
 import "dotenv/config";
 import argon2 from "argon2";
-import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
+import { emitKeypressEvents } from "node:readline";
 
-const rl = createInterface({ input: stdin, output: stdout });
-try {
-  const password = await rl.question("Admin password (input will be visible): ");
-  if (password.length < 14) {
-    throw new Error("Use a password with at least 14 characters.");
+function readHiddenPassword(): Promise<string> {
+  if (!stdin.isTTY || typeof stdin.setRawMode !== "function") {
+    throw new Error("Run this command in an interactive terminal so the password can be hidden.");
   }
-  const hash = await argon2.hash(password, {
-    type: argon2.argon2id,
-    memoryCost: 19456,
-    timeCost: 2,
-    parallelism: 1
+
+  return new Promise((resolve, reject) => {
+    let password = "";
+    emitKeypressEvents(stdin);
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdout.write("Admin password (hidden): ");
+
+    const finish = (error?: Error) => {
+      stdin.setRawMode(false);
+      stdin.pause();
+      stdin.removeListener("keypress", onKeypress);
+      stdout.write("\n");
+      if (error) reject(error);
+      else resolve(password);
+    };
+
+    const onKeypress = (character: string, key: { name?: string; ctrl?: boolean }) => {
+      if (key.ctrl && key.name === "c") {
+        finish(new Error("Password generation cancelled."));
+        return;
+      }
+      if (key.name === "return" || key.name === "enter") {
+        finish();
+        return;
+      }
+      if (key.name === "backspace") {
+        password = password.slice(0, -1);
+        return;
+      }
+      if (character && !key.ctrl) password += character;
+    };
+
+    stdin.on("keypress", onKeypress);
   });
-  stdout.write(`\nADMIN_PASSWORD_HASH=${hash}\n`);
-} finally {
-  rl.close();
 }
+
+const password = await readHiddenPassword();
+if (password.length < 14) {
+  throw new Error("Use a password with at least 14 characters.");
+}
+
+const passwordHash = await argon2.hash(password, {
+  type: argon2.argon2id,
+  memoryCost: 19_456,
+  timeCost: 2,
+  parallelism: 1
+});
+stdout.write(`ADMIN_PASSWORD_HASH=${passwordHash}\n`);
