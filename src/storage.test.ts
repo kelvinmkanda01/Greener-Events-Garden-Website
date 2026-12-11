@@ -7,6 +7,10 @@ process.env.APP_ORIGIN = "https://greener.example.test";
 process.env.DATABASE_URL = "postgresql://test:test@localhost:5432/test";
 process.env.ADMIN_EMAIL = "owner@example.test";
 process.env.ADMIN_PASSWORD_HASH = "$argon2id$test-hash-placeholder-value";
+process.env.R2_ACCOUNT_ID = "test-account";
+process.env.R2_ACCESS_KEY_ID = "test-access-key";
+process.env.R2_SECRET_ACCESS_KEY = "test-secret-key";
+process.env.R2_BUCKET_NAME = "test-bucket";
 process.env.R2_PUBLIC_BASE_URL = "https://media.example.test/assets";
 
 const {
