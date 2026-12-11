@@ -15,10 +15,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Summarize dependency advisories
-        run: |
-          npm audit --json > /tmp/npm-audit.json || true
-          node -e 'const a=require("/tmp/npm-audit.json"); for (const [name, v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name, severity:v.severity, range:v.range, fixAvailable:v.fixAvailable, advisories:v.via.filter(x => typeof x === "object").map(x => ({title:x.title, url:x.url, range:x.range}))}));'
+      - run: npm audit --audit-level=moderate
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
