@@ -17,12 +17,14 @@ import {
 } from "./security.js";
 import {
   createImageUploadUrl,
+  deleteManagedImage,
   isAllowedImageType,
   isManagedMediaKey,
   MAX_IMAGE_BYTES,
   verifyUploadedImage,
   isAllowedPublicMediaUrl
 } from "./storage.js";
+import { emptySiteContent, siteContentSchema } from "./content-schema.js";
 
 const app = Fastify<RawServerDefault>({
   logger: true,
@@ -33,20 +35,35 @@ const app = Fastify<RawServerDefault>({
 const loginSchema = z.object({
   email: z.string().email().max(254),
   password: z.string().min(1).max(200)
-});
-const contentSchema = z.record(z.string(), z.unknown());
+}).strict();
+const contentUpdateSchema = z.object({
+  expectedVersion: z.number().int().positive(),
+  content: siteContentSchema
+}).strict();
+const publishSchema = z.object({
+  expectedVersion: z.number().int().positive()
+}).strict();
 const uploadSchema = z.object({
   originalName: z.string().min(1).max(180),
   contentType: z.string().min(1).max(100),
   sizeBytes: z.number().int().positive().max(MAX_IMAGE_BYTES)
-});
+}).strict();
 const completeUploadSchema = z.object({
   key: z.string().min(1).max(300),
   publicUrl: z.string().url(),
   originalName: z.string().min(1).max(180),
   contentType: z.string().min(1).max(100),
   sizeBytes: z.number().int().positive().max(MAX_IMAGE_BYTES)
-});
+}).strict();
+const mediaIdSchema = z.object({ id: z.string().uuid() });
+
+const adminPreHandler = async (request: Parameters<typeof requireAdmin>[0]) => {
+  await requireAdmin(request);
+};
+const sameOriginAdminPreHandler = async (request: Parameters<typeof requireAdmin>[0]) => {
+  assertSameOrigin(request);
+  await requireAdmin(request);
+};
 
 await app.register(cookie);
 await app.register(helmet, {
@@ -84,11 +101,14 @@ app.get("/health", async (_request, reply) => {
 
 app.get("/api/public/content", async (_request, reply) => {
   const result = await db.query(
-    "SELECT content, updated_at FROM site_content WHERE id = 1"
+    "SELECT published_content, published_at FROM site_content WHERE id = 1"
   );
+  const storedContent = result.rows[0]?.published_content;
   return reply.send({
-    content: result.rows[0]?.content ?? {},
-    updatedAt: result.rows[0]?.updated_at ?? null
+    content: storedContent && Object.keys(storedContent).length > 0
+      ? storedContent
+      : emptySiteContent,
+    publishedAt: result.rows[0]?.published_at ?? null
   });
 });
 
@@ -97,9 +117,9 @@ app.post("/api/admin/login", {
 }, async (request, reply) => {
   assertSameOrigin(request);
   const parsed = loginSchema.safeParse(request.body);
-  if (!parsed.success) return reply.code(400).send({ error: "Invalid login details." });
+  if (!parsed.success) return reply.code(400).send({ error: "Enter a valid email address and password." });
 
-  const emailMatches = parsed.data.email.toLowerCase() === config.ADMIN_EMAIL.toLowerCase();
+  const emailMatches = parsed.data.email.toLowerCase() === config.ADMIN_EMAIL;
   const passwordMatches = await argon2.verify(
     config.ADMIN_PASSWORD_HASH,
     parsed.data.password
@@ -115,10 +135,7 @@ app.post("/api/admin/login", {
 });
 
 app.post("/api/admin/logout", {
-  preHandler: async (request) => {
-    assertSameOrigin(request);
-    await requireAdmin(request);
-  }
+  preHandler: sameOriginAdminPreHandler
 }, async (request, reply) => {
   await revokeSession(request);
   clearSessionCookie(reply);
@@ -132,54 +149,105 @@ app.get("/api/admin/session", async (request, reply) => {
 });
 
 app.get("/api/admin/content", {
-  preHandler: requireAdmin
+  preHandler: adminPreHandler
 }, async (_request, reply) => {
   const result = await db.query(
-    "SELECT content, updated_at FROM site_content WHERE id = 1"
+    "SELECT draft_content, version, updated_at, published_at FROM site_content WHERE id = 1"
   );
+  const row = result.rows[0];
   return reply.send({
-    content: result.rows[0]?.content ?? {},
-    updatedAt: result.rows[0]?.updated_at ?? null
+    content: row?.draft_content && Object.keys(row.draft_content).length > 0
+      ? row.draft_content
+      : emptySiteContent,
+    version: row?.version ?? 1,
+    updatedAt: row?.updated_at ?? null,
+    publishedAt: row?.published_at ?? null
   });
 });
 
 app.put("/api/admin/content", {
-  preHandler: async (request) => {
-    assertSameOrigin(request);
-    await requireAdmin(request);
-  }
+  preHandler: sameOriginAdminPreHandler
 }, async (request, reply) => {
-  const parsed = contentSchema.safeParse(request.body);
-  if (!parsed.success) return reply.code(400).send({ error: "Content must be a JSON object." });
+  const parsed = contentUpdateSchema.safeParse(request.body);
+  if (!parsed.success) {
+    return reply.code(400).send({
+      error: "Website content is invalid. Check the fields and try again.",
+      details: parsed.error.issues.map((issue) => ({
+        path: issue.path.join("."),
+        message: issue.message
+      }))
+    });
+  }
 
-  const serialized = JSON.stringify(parsed.data);
+  const serialized = JSON.stringify(parsed.data.content);
   if (Buffer.byteLength(serialized, "utf8") > 1_000_000) {
     return reply.code(413).send({ error: "Website content exceeds the 1 MB limit." });
   }
 
-  const result = await db.query(
+  const saved = await db.query(
     `UPDATE site_content
-     SET content = $1::jsonb, updated_at = NOW()
-     WHERE id = 1
-     RETURNING content, updated_at`,
-    [serialized]
+     SET draft_content = $1::jsonb, content = $1::jsonb,
+         version = version + 1, updated_at = NOW()
+     WHERE id = 1 AND version = $2
+     RETURNING draft_content, version, updated_at, published_at`,
+    [serialized, parsed.data.expectedVersion]
   );
+
+  if (!saved.rowCount) {
+    const current = await db.query("SELECT version FROM site_content WHERE id = 1");
+    return reply.code(409).send({
+      error: "This draft has changed since you opened it. Reload before saving to avoid overwriting newer work.",
+      currentVersion: current.rows[0]?.version ?? null
+    });
+  }
+
   return reply.send({
-    content: result.rows[0].content,
-    updatedAt: result.rows[0].updated_at
+    content: saved.rows[0].draft_content,
+    version: saved.rows[0].version,
+    updatedAt: saved.rows[0].updated_at,
+    publishedAt: saved.rows[0].published_at
+  });
+});
+
+app.post("/api/admin/content/publish", {
+  preHandler: sameOriginAdminPreHandler
+}, async (request, reply) => {
+  const parsed = publishSchema.safeParse(request.body);
+  if (!parsed.success) return reply.code(400).send({ error: "A valid draft version is required." });
+
+  const published = await db.query(
+    `UPDATE site_content
+     SET published_content = draft_content,
+         published_at = NOW(),
+         published_by = $1
+     WHERE id = 1 AND version = $2
+     RETURNING version, published_at`,
+    [request.admin?.email ?? config.ADMIN_EMAIL, parsed.data.expectedVersion]
+  );
+
+  if (!published.rowCount) {
+    const current = await db.query("SELECT version FROM site_content WHERE id = 1");
+    return reply.code(409).send({
+      error: "The draft changed before it could be published. Reload and review the latest version.",
+      currentVersion: current.rows[0]?.version ?? null
+    });
+  }
+
+  return reply.send({
+    published: true,
+    version: published.rows[0].version,
+    publishedAt: published.rows[0].published_at
   });
 });
 
 app.post("/api/admin/media/upload-url", {
-  preHandler: async (request) => {
-    assertSameOrigin(request);
-    await requireAdmin(request);
-  }
+  preHandler: sameOriginAdminPreHandler
 }, async (request, reply) => {
   const parsed = uploadSchema.safeParse(request.body);
   if (!parsed.success || !isAllowedImageType(parsed.data.contentType)) {
     return reply.code(400).send({ error: "Only JPEG, PNG, WebP or AVIF images up to 10 MB are accepted." });
   }
+
   const result = await createImageUploadUrl(
     parsed.data.originalName,
     parsed.data.contentType,
@@ -189,18 +257,23 @@ app.post("/api/admin/media/upload-url", {
 });
 
 app.post("/api/admin/media/complete", {
-  preHandler: async (request) => {
-    assertSameOrigin(request);
-    await requireAdmin(request);
-  }
+  preHandler: sameOriginAdminPreHandler
 }, async (request, reply) => {
   const parsed = completeUploadSchema.safeParse(request.body);
   if (!parsed.success) return reply.code(400).send({ error: "Invalid media details." });
   const data = parsed.data;
+  const expectedExtension = new Map([
+    ["image/jpeg", ".jpg"],
+    ["image/png", ".png"],
+    ["image/webp", ".webp"],
+    ["image/avif", ".avif"]
+  ]).get(data.contentType);
 
   if (
     !config.r2Enabled ||
     !isManagedMediaKey(data.key) ||
+    !expectedExtension ||
+    !data.key.endsWith(expectedExtension) ||
     !isAllowedImageType(data.contentType) ||
     !isAllowedPublicMediaUrl(data.publicUrl)
   ) {
@@ -228,13 +301,48 @@ app.post("/api/admin/media/complete", {
 });
 
 app.get("/api/admin/media", {
-  preHandler: requireAdmin
+  preHandler: adminPreHandler
 }, async (_request, reply) => {
   const result = await db.query(
     `SELECT id, object_key, public_url, original_name, content_type, size_bytes, created_at
      FROM media_assets ORDER BY created_at DESC LIMIT 200`
   );
   return reply.send({ assets: result.rows });
+});
+
+app.delete("/api/admin/media/:id", {
+  preHandler: sameOriginAdminPreHandler
+}, async (request, reply) => {
+  const parsed = mediaIdSchema.safeParse(request.params);
+  if (!parsed.success) return reply.code(400).send({ error: "Invalid media identifier." });
+
+  const found = await db.query(
+    "SELECT id, object_key, public_url FROM media_assets WHERE id = $1",
+    [parsed.data.id]
+  );
+  const asset = found.rows[0];
+  if (!asset) return reply.code(404).send({ error: "Media asset was not found." });
+
+  const referenced = await db.query(
+    `SELECT
+       position($1 in draft_content::text) > 0
+       OR position($1 in published_content::text) > 0 AS in_use
+     FROM site_content WHERE id = 1`,
+    [asset.public_url]
+  );
+  if (referenced.rows[0]?.in_use) {
+    return reply.code(409).send({
+      error: "This image is currently used by website content. Replace or remove those references before deleting it."
+    });
+  }
+
+  if (!isManagedMediaKey(asset.object_key)) {
+    return reply.code(400).send({ error: "This media object is outside the managed storage area." });
+  }
+
+  await deleteManagedImage(asset.object_key);
+  await db.query("DELETE FROM media_assets WHERE id = $1", [asset.id]);
+  return reply.send({ deleted: true, id: asset.id });
 });
 
 app.addHook("onReady", async () => {
