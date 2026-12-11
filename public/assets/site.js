@@ -34,7 +34,11 @@ function render(c){
  const legalKey=legalPages[route], page=routePages[route]||"home";
  const main=document.querySelector("main"),footer=document.querySelector(".site-footer"),legal=document.getElementById("legal-page");
  if(legalKey){
-  main.hidden=true;footer.hidden=true;legal.hidden=false;
+  main.hidden=true;
+  footer.hidden=false;
+  legal.hidden=false;
+  legal.classList.add("legal-in-footer");
+  footer.append(legal);
   document.getElementById("legal-title").textContent=({terms:"Terms & Conditions",privacy:"Privacy Policy",cookies:"Cookies Policy"})[legalKey];
   const body=document.getElementById("legal-body");body.replaceChildren();
   (c.legal?.[legalKey]||"This policy is being prepared by the website owner.").split(/\n+/).filter(Boolean).forEach(line=>{const p=document.createElement("p");p.textContent=line;body.append(p)});
