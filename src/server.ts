@@ -123,8 +123,7 @@ app.post("/api/public/enquiries", {
   if (!parsed.success) return reply.code(400).send({ error: "Please check your enquiry details and try again." });
   const data = parsed.data;
   if (data.website) return reply.code(202).send({ recorded: true });
-  const channel = (request.body as { channel?: unknown })?.channel;
-  if (channel !== "whatsapp" && channel !== "email") return reply.code(400).send({ error: "Choose WhatsApp or email." });
+  const channel = data.channel;
   const result = await db.query(
     `INSERT INTO event_enquiries
       (name,email,phone,event_type,event_date,guest_count,message,contact_channel)
