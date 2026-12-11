@@ -1,4 +1,4 @@
-import Fastify from "fastify";
+import Fastify, { type RawServerDefault } from "fastify";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -24,10 +24,10 @@ import {
   isAllowedPublicMediaUrl
 } from "./storage.js";
 
-const app = Fastify({
+const app = Fastify<RawServerDefault>({
   logger: true,
   bodyLimit: 1_100_000,
-  trustProxy: config.isProduction ? 1 : false
+  trustProxy: config.isProduction
 });
 
 const loginSchema = z.object({
