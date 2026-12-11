@@ -1,6 +1,6 @@
 # Greener Events Garden
 
-Backend and content-management foundation for the Greene Events Garden website.
+Backend and content-management foundation for the Greener Events Garden website.
 
 ## Project shape
 
@@ -83,13 +83,13 @@ Public:
 - `GET /health`
 - `GET /api/public/content`
 - `POST /api/public/enquiries`
-- `GET /api/admin/enquiries`
-- `PATCH /api/admin/enquiries/:id`
 
 Administrator:
 - `POST /api/admin/login`
 - `POST /api/admin/logout`
 - `GET /api/admin/session`
+- `GET /api/admin/enquiries`
+- `PATCH /api/admin/enquiries/:id`
 - `GET /api/admin/content`
 - `PUT /api/admin/content`
 - `POST /api/admin/content/publish`
