@@ -1,32 +1,23 @@
 import { z } from "zod";
-import { config } from "./config.js";
+import { isAllowedPublicMediaUrl } from "./storage.js";
 
 const shortText = z.string().trim().max(500);
 const longText = z.string().trim().max(10_000);
-const imageUrl = z.string().trim().max(2_048).refine((value) => {
-  if (value === "") return true;
-  try {
-    const candidate = new URL(value);
-    const base = config.R2_PUBLIC_BASE_URL ? new URL(config.R2_PUBLIC_BASE_URL) : null;
-    return Boolean(
-      base &&
-      candidate.protocol === "https:" &&
-      candidate.origin === base.origin &&
-      candidate.pathname.startsWith(`${base.pathname.replace(/\/$/, "")}/site-media/`)
-    );
-  } catch {
-    return false;
-  }
-}, "Images must use the configured Cloudflare media storage URL.");
+const imageUrl = z.string().trim().max(2_048).refine(
+  (value) => value === "" || isAllowedPublicMediaUrl(value),
+  "Images must use a valid managed image URL from the configured Cloudflare media storage."
+);
 
 const internalOrExternalLink = z.string().trim().max(2_048).refine((value) => {
-  if (value === "" || value.startsWith("/") || value.startsWith("mailto:") || value.startsWith("tel:")) return true;
+  if (value === "" || value.startsWith("mailto:") || value.startsWith("tel:")) return true;
+  if (value.startsWith("/")) return !value.startsWith("//") && !value.includes("\\");
   try {
-    return new URL(value).protocol === "https:";
+    const url = new URL(value);
+    return url.protocol === "https:" && url.username === "" && url.password === "";
   } catch {
     return false;
   }
-}, "Links must be relative paths or HTTPS URLs.");
+}, "Links must be safe relative paths, mail links, telephone links or HTTPS URLs.");
 
 const itemSchema = z.object({
   id: z.string().uuid(),
@@ -86,8 +77,13 @@ export const siteContentSchema = z.object({
     hours: shortText,
     mapUrl: z.string().trim().max(2_048).refine((value) => {
       if (value === "") return true;
-      try { return new URL(value).protocol === "https:"; } catch { return false; }
-    }, "Map links must use HTTPS.")
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" && url.username === "" && url.password === "";
+      } catch {
+        return false;
+      }
+    }, "Map links must use HTTPS and cannot contain credentials.")
   }).strict(),
   contact: z.object({
     phone: shortText,
@@ -98,7 +94,14 @@ export const siteContentSchema = z.object({
   socialLinks: z.array(z.object({
     platform: z.string().trim().min(1).max(40),
     label: shortText,
-    url: z.string().url().max(2_048).refine((value) => value.startsWith("https://"), "Social links must use HTTPS.")
+    url: z.string().url().max(2_048).refine((value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" && url.username === "" && url.password === "";
+      } catch {
+        return false;
+      }
+    }, "Social links must be HTTPS URLs without embedded credentials.")
   }).strict()).max(12),
   footer: z.object({
     description: longText,
