@@ -72,7 +72,7 @@ app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, "Request failed");
   const status = (error as Error & { statusCode?: number }).statusCode ?? 500;
   reply.status(status).send({
-    error: status >= 500 ? "Internal server error" : error.message
+    error: status >= 500 ? "Internal server error" : (error instanceof Error ? error.message : "Request failed")
   });
 });
 
