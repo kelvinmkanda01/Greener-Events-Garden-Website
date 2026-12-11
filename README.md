@@ -78,6 +78,7 @@ Cloudflare R2 is optional during backend development. Either configure all five 
 ## Enquiries
 
 The public enquiry form offers two visitor-controlled options. **WhatsApp:** it opens the venue's WhatsApp chat with the enquiry pre-filled; the visitor reviews it and presses Send. **Email:** it opens the visitor's default email application with the venue email address, subject and enquiry pre-filled; the visitor reviews it and presses Send. Neither option silently submits the enquiry to the server, and the website does not store enquiries in PostgreSQL. Configure the venue WhatsApp number in international format (country code plus number; digits only recommended) and the venue email address in the published contact details. Until those details are configured, the relevant option explains that the contact detail is unavailable.
+When a visitor chooses WhatsApp or email, the frontend first records the enquiry through `POST /api/public/enquiries`, then opens the selected external app with the message pre-filled. The admin can review records at `GET /api/admin/enquiries` and update their status with `PATCH /api/admin/enquiries/:id`. Recording confirms that the visitor initiated the handoff, not that they pressed Send in WhatsApp or email.
 
 ## API
 
