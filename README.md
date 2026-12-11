@@ -1,71 +1,106 @@
 # Greener Events Garden
 
-Backend foundation for the Greener Events Garden public website and single-owner admin CMS.
+Backend and content-management foundation for the Greene Events Garden website.
 
-## Architecture
+## Project shape
 
-- **API:** Node.js + TypeScript + Fastify
-- **Database:** PostgreSQL
-- **Media:** Cloudflare R2 (S3-compatible)
-- **Hosting:** Render
-- **Admin:** One configured administrator; no public registration
+One domain will serve two areas:
+- Public customer website.
+- Protected administrator interface at `/admin`.
 
-The public site and admin interface will share one origin/domain. The admin interface will be served under `/admin`; the API is under `/api`.
+The administrator is a single configured owner. There is no public registration or multi-tenant account system.
 
-## Backend capabilities
+## Technology
 
-- Public read-only published website content
-- Single-admin login/logout and session inspection
-- Database-backed, revocable admin sessions
-- Admin content read/update
-- Cloudflare R2 presigned image uploads, metadata verification and media records
-- Health endpoint and ordered, tracked database migrations
+- TypeScript + Node.js 22
+- Fastify HTTP API
+- PostgreSQL
+- Cloudflare R2 for owner-supplied media
+- Render for backend hosting
+- Cloudflare for DNS, CDN and edge security
+
+No logos, photos, stock imagery or AI-generated images are included in this repository. Image fields remain empty until the owner uploads approved assets.
+
+## Phase 1 backend features
+
+- Validated environment configuration.
+- Ordered and tracked PostgreSQL migrations.
+- Single-administrator Argon2id authentication.
+- Hashed, revocable admin sessions in HttpOnly cookies.
+- Same-origin checks on state-changing admin requests.
+- Public endpoint exposes published content only.
+- Admin draft content with optimistic version checks.
+- Explicit publish operation, separate from saving drafts.
+- Typed and validated content document for homepage, about, events, services, gallery, venue, contact, social links, footer and legal policies.
+- Optional Cloudflare R2 direct image upload, verification, listing and safe deletion.
+- Media deletion is blocked while an image is referenced by draft or published content.
+- Health endpoint and automated unit tests.
 
 ## Engineering principles
 
-The implementation follows the project's code rules in `docs/engineering-principles.md`: clear main paths, explicit system boundaries, validated inputs, safe state transitions, useful errors, focused changes and maintainable names.
+See `docs/engineering-principles.md`. The API contract is documented in `docs/phase-1-api.md`.
 
 ## Local development
 
 1. Use Node.js 22 or later.
-2. Copy `.env.example` to `.env` and fill in the required values.
-3. Create a PostgreSQL database.
-4. Generate an Argon2id password hash:
+2. Copy `.env.example` to `.env`.
+3. Configure a PostgreSQL database and set `DATABASE_URL`.
+4. Generate the administrator password hash in an interactive terminal:
 
    ```bash
    npm run hash-password
    ```
 
-5. Install and start:
+   Put the resulting hash in `ADMIN_PASSWORD_HASH`. Use a password with at least 14 characters.
+5. Install dependencies and run:
 
    ```bash
    npm install
+   npm test
+   npm run typecheck
+   npm run build
    npm run dev
    ```
 
-The password utility hides typed input. The API listens on `PORT` (default `3000`).
+The API listens on `PORT` (default `3000`).
 
 ## Required environment variables
 
-See `.env.example`. Never commit real credentials, passwords, database URLs, or Cloudflare keys.
+- `APP_ORIGIN`: the exact website origin, without a path.
+- `DATABASE_URL`: PostgreSQL connection string.
+- `ADMIN_EMAIL`: the one administrator's email address.
+- `ADMIN_PASSWORD_HASH`: Argon2id password hash.
 
-## API overview
+`DATABASE_SSL=true` when required by the database provider.
 
+Cloudflare R2 is optional during backend development. Either configure all five R2 values in `.env.example` or leave all five empty. Never expose R2 credentials in browser code.
+
+## API
+
+Public:
 - `GET /health`
 - `GET /api/public/content`
+
+Administrator:
 - `POST /api/admin/login`
 - `POST /api/admin/logout`
 - `GET /api/admin/session`
 - `GET /api/admin/content`
 - `PUT /api/admin/content`
+- `POST /api/admin/content/publish`
+- `GET /api/admin/media`
 - `POST /api/admin/media/upload-url`
 - `POST /api/admin/media/complete`
-- `GET /api/admin/media`
+- `DELETE /api/admin/media/:id`
 
-All `/api/admin/*` routes except login require an active admin session. Mutating requests also require a same-origin `Origin` header.
+All admin endpoints except login require a valid session. Mutating requests also require a same-origin `Origin` header. See `docs/phase-1-api.md` for request behaviour and version-conflict handling.
+
+## Cloudflare R2 browser upload CORS
+
+When R2 is configured, set the bucket's CORS policy to allow the exact website origin, the `PUT` method and the `Content-Type` request header. Do not use a wildcard origin for the production bucket. The API returns the required `Content-Type` header with each short-lived upload URL.
 
 ## Deployment
 
-The Render Blueprint uses the free web-service tier for a demo and disables automatic deployment. Database and Cloudflare R2 resources must be configured separately. Confirm any database, storage, domain or hosting charges before provisioning paid resources.
+The Render Blueprint is configured for a demo-tier web service and does not auto-deploy. Provision PostgreSQL and R2 only when needed. Set all secrets in Render's environment settings, not in Git.
 
-Do not purchase a domain or paid hosting for the client before the demo is reviewed and approved.
+Do not buy the domain or paid hosting before the client has reviewed and approved the demo.
