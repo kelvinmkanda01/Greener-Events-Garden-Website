@@ -1,0 +1,9 @@
+name = "greener-events-garden-staging"
+main = "worker.js"
+compatibility_date = "2026-12-11"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "greener-events-garden-staging"
+database_id = "23a36d47-1e62-4e06-b4bc-c39b2487a587"
