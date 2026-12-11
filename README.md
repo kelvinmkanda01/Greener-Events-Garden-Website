@@ -5,7 +5,7 @@ Backend foundation for the Greener Events Garden public website and single-owner
 ## Architecture
 
 - **API:** Node.js + TypeScript + Fastify
-- **Database:** PostgreSQL (Render PostgreSQL)
+- **Database:** PostgreSQL
 - **Media:** Cloudflare R2 (S3-compatible)
 - **Hosting:** Render
 - **Admin:** One configured administrator; no public registration
@@ -18,8 +18,12 @@ The public site and admin interface will share one origin/domain. The admin inte
 - Single-admin login/logout and session inspection
 - Database-backed, revocable admin sessions
 - Admin content read/update
-- Cloudflare R2 presigned image uploads and media records
-- Health endpoint and startup database migrations
+- Cloudflare R2 presigned image uploads, metadata verification and media records
+- Health endpoint and ordered, tracked database migrations
+
+## Engineering principles
+
+The implementation follows the project's code rules in `docs/engineering-principles.md`: clear main paths, explicit system boundaries, validated inputs, safe state transitions, useful errors, focused changes and maintainable names.
 
 ## Local development
 
@@ -39,7 +43,7 @@ The public site and admin interface will share one origin/domain. The admin inte
    npm run dev
    ```
 
-The API listens on `PORT` (default `3000`).
+The password utility hides typed input. The API listens on `PORT` (default `3000`).
 
 ## Required environment variables
 
@@ -62,6 +66,6 @@ All `/api/admin/*` routes except login require an active admin session. Mutating
 
 ## Deployment
 
-Deploy this repository as a Node web service on Render. Set the environment variables from `.env.example`, attach a PostgreSQL database, and configure a Cloudflare R2 bucket plus its public media base URL. The service runs database migrations at startup.
+The Render Blueprint uses the free web-service tier for a demo and disables automatic deployment. Database and Cloudflare R2 resources must be configured separately. Confirm any database, storage, domain or hosting charges before provisioning paid resources.
 
-Do not purchase a domain or hosting for the client before the demo is reviewed and approved.
+Do not purchase a domain or paid hosting for the client before the demo is reviewed and approved.
