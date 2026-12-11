@@ -31,7 +31,7 @@ function render(c){
  const route=location.pathname.replace(/\/+$/,"")||"/";
  const routePages={"/":"home","/our-story":"our-story","/events":"events","/gallery":"gallery","/location":"location","/contact":"contact"};
  const legalPages={"/terms":"terms","/privacy":"privacy","/cookies":"cookies"};
- const legalKey=legalPages[route],page=routePages[route]||"home",main=document.querySelector("main"),footer=document.querySelector(".site-footer"),legal=document.getElementById("legal-page");
+ const legalKey=legalPages[route],page=routePages[route]||"home"; document.body.dataset.page=page; const main=document.querySelector("main"),footer=document.querySelector(".site-footer"),legal=document.getElementById("legal-page");
  const hero=main.querySelector(".hero"),story=main.querySelector(".story"),locationSection=main.querySelector(".location-section"),contact=main.querySelector(".contact-section");
  const intro=(eyebrow,title,description)=>'<section class="page-intro"><p class="script-heading small">'+esc(eyebrow)+'</p><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p></section>';
  const cards=(items)=>items?.length?'<div class="content-cards">'+items.map(x=>'<article class="content-card">'+(x.imageUrl?'<img src="'+esc(x.imageUrl)+'" alt="'+esc(x.altText||x.title)+'" loading="lazy">':'')+'<h2>'+esc(x.title)+'</h2><p>'+esc(x.description)+'</p></article>').join("")+'</div>':'<div class="empty-content"><h2>Let’s plan your occasion</h2><p>Contact the venue team to discuss your event and confirm the available arrangements.</p></div>';
