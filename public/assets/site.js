@@ -9,7 +9,8 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<"
 const safeUrl = value => {try{const u=new URL(value,location.origin);return ["https:","http:","mailto:","tel:"].includes(u.protocol)?u.href:"#"}catch{return "#"}};
 function imageBlock(url,alt,label,extra=""){return url?'<img src="'+esc(url)+'" alt="'+esc(alt||label)+'" loading="lazy">':'<span>'+esc(label)+'</span><small>CLIENT PHOTOGRAPH TO BE ADDED</small>'}
 function render(c){
- const routeByLabel={"HOME":"/","OUR STORY":"/our-story","EVENTS":"/events","GALLERY":"/gallery","LOCATION":"/location","CONTACT":"/contact"};\n const navItems=(c.navigation?.length?c.navigation:[{label:"HOME"},{label:"OUR STORY"},{label:"EVENTS"},{label:"GALLERY"},{label:"LOCATION"},{label:"CONTACT"}]).map(n=>({...n,href:routeByLabel[String(n.label||"").toUpperCase()]||n.href||"/"}));
+ const routeByLabel={"HOME":"/","OUR STORY":"/our-story","EVENTS":"/events","GALLERY":"/gallery","LOCATION":"/location","CONTACT":"/contact"};
+ const navItems=(c.navigation?.length?c.navigation:[{label:"HOME"},{label:"OUR STORY"},{label:"EVENTS"},{label:"GALLERY"},{label:"LOCATION"},{label:"CONTACT"}]).map(n=>({...n,href:routeByLabel[String(n.label||"").toUpperCase()]||n.href||"/"}));
  document.title=c.siteName||"Greener Events Garden";
  const mapLink=c.venue.mapUrl|| (c.venue.address?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.venue.address):"");
  let mapEmbedUrl="";
@@ -27,7 +28,7 @@ function render(c){
  <section class="legal-page" id="legal-page" hidden><aside class="legal-nav"><a href="/terms">Terms & Conditions</a><a href="/privacy">Privacy Policy</a><a href="/cookies">Cookies Policy</a></aside><article class="legal-copy"><h1 id="legal-title"></h1><div id="legal-body"></div></article></section>
  <aside class="cookie-banner" id="cookie-banner" aria-label="Cookie preferences"><strong>Cookie preferences</strong><p>We use essential storage to remember your cookie choice. Optional analytics or marketing cookies will not be enabled unless you choose to allow them.</p><div class="cookie-actions"><button data-consent="accept">Accept all</button><button data-consent="reject">Reject optional</button><button data-consent="manage">Manage</button></div><div id="cookie-manage" hidden><p>Only essential site functionality is active. No analytics or advertising cookies are configured.</p><button data-consent="reject">Save essential only</button></div></aside>`;
  const menu=document.querySelector(".menu-toggle"),nav=document.querySelector(".main-nav");menu?.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));menu.textContent=open?"×":"☰"});nav?.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menu?.setAttribute("aria-expanded","false")}));
- const route=location.pathname.replace(/\\/+$/,"")||"/";
+ const route=location.pathname.replace(/\/+$/,"")||"/";
  const routePages={"/":"home","/our-story":"our-story","/events":"events","/gallery":"gallery","/location":"location","/contact":"contact"};
  const legalPages={"/terms":"terms","/privacy":"privacy","/cookies":"cookies"};
  const legalKey=legalPages[route], page=routePages[route]||"home";
@@ -36,7 +37,7 @@ function render(c){
   main.hidden=true;footer.hidden=true;legal.hidden=false;
   document.getElementById("legal-title").textContent=({terms:"Terms & Conditions",privacy:"Privacy Policy",cookies:"Cookies Policy"})[legalKey];
   const body=document.getElementById("legal-body");body.replaceChildren();
-  (c.legal?.[legalKey]||"This policy is being prepared by the website owner.").split(/\\n+/).filter(Boolean).forEach(line=>{const p=document.createElement("p");p.textContent=line;body.append(p)});
+  (c.legal?.[legalKey]||"This policy is being prepared by the website owner.").split(/\n+/).filter(Boolean).forEach(line=>{const p=document.createElement("p");p.textContent=line;body.append(p)});
  }else{
   main.querySelectorAll(":scope > section").forEach(section=>{section.hidden=section.dataset.page!==page});
   if(page==="events"&&!main.querySelector('[data-page="events"]')){const section=document.createElement("section");section.className="optional-section";section.dataset.page="events";section.innerHTML='<h2>Events</h2><p>Event information will be added soon. Please contact us to discuss your plans.</p>';main.append(section)}
