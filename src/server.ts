@@ -20,13 +20,14 @@ import {
   isAllowedImageType,
   isManagedMediaKey,
   MAX_IMAGE_BYTES,
-  verifyUploadedImage
+  verifyUploadedImage,
+  isAllowedPublicMediaUrl
 } from "./storage.js";
 
 const app = Fastify({
   logger: true,
   bodyLimit: 1_100_000,
-  trustProxy: config.isProduction
+  trustProxy: config.isProduction ? 1 : false
 });
 
 const loginSchema = z.object({
@@ -201,7 +202,7 @@ app.post("/api/admin/media/complete", {
     !config.r2Enabled ||
     !isManagedMediaKey(data.key) ||
     !isAllowedImageType(data.contentType) ||
-    !data.publicUrl.startsWith(config.R2_PUBLIC_BASE_URL.replace(/\/$/, "") + "/")
+    !isAllowedPublicMediaUrl(data.publicUrl)
   ) {
     return reply.code(400).send({ error: "Media object is not from the configured storage location." });
   }
