@@ -27,7 +27,6 @@ import {
   isAllowedPublicMediaUrl
 } from "./storage.js";
 import { emptySiteContent, siteContentSchema } from "./content-schema.js";
-import { enquiryStatusSchema, publicEnquirySchema } from "./enquiry-schema.js";
 
 const app = Fastify<RawServerDefault>({
   logger: true,
@@ -297,86 +296,6 @@ app.post("/api/admin/content/publish", {
   });
 });
 
-
-const enquiryIdSchema = z.object({ id: z.string().uuid() }).strict();
-const enquiryListQuerySchema = z.object({
-  status: z.enum(["new", "contacted", "booked", "declined", "archived"]).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50)
-}).strict();
-
-// Public event enquiries: same-origin only, tightly rate limited, validated and stored privately.
-app.post("/api/public/enquiries", {
-  config: { rateLimit: { max: 3, timeWindow: "15 minutes" } }
-}, async (request, reply) => {
-  assertSameOrigin(request);
-  const parsed = publicEnquirySchema.safeParse(request.body);
-  if (!parsed.success) {
-    return reply.code(400).send({
-      error: "Please check the required fields and try again.",
-      details: parsed.error.issues.map((issue) => ({
-        path: issue.path.join("."),
-        message: issue.message
-      }))
-    });
-  }
-
-  // Honeypot field is hidden from real visitors. Silently accept automated spam without storing it.
-  if (parsed.data.website) return reply.code(202).send({ received: true });
-
-  const data = parsed.data;
-  const inserted = await db.query(
-    `INSERT INTO event_enquiries
-      (name, email, phone, event_type, event_date, guest_count, message)
-     VALUES ($1, $2, $3, $4, NULLIF($5, '')::date, NULLIF($6::text, '')::integer, $7)
-     RETURNING id, created_at`,
-    [
-      data.name,
-      data.email.toLowerCase(),
-      data.phone,
-      data.eventType,
-      data.eventDate,
-      data.guestCount,
-      data.message
-    ]
-  );
-  return reply.code(201).send({ received: true, id: inserted.rows[0].id });
-});
-
-app.get("/api/admin/enquiries", {
-  preHandler: adminPreHandler
-}, async (request, reply) => {
-  const parsed = enquiryListQuerySchema.safeParse(request.query);
-  if (!parsed.success) return reply.code(400).send({ error: "Invalid enquiry filters." });
-  const result = await db.query(
-    `SELECT id, name, email, phone, event_type, event_date, guest_count,
-            message, status, created_at, updated_at
-     FROM event_enquiries
-     WHERE ($1::text IS NULL OR status = $1)
-     ORDER BY created_at DESC
-     LIMIT $2`,
-    [parsed.data.status ?? null, parsed.data.limit]
-  );
-  return reply.send({ enquiries: result.rows });
-});
-
-app.patch("/api/admin/enquiries/:id", {
-  preHandler: sameOriginAdminPreHandler
-}, async (request, reply) => {
-  const id = enquiryIdSchema.safeParse(request.params);
-  const body = enquiryStatusSchema.safeParse(request.body);
-  if (!id.success || !body.success) {
-    return reply.code(400).send({ error: "A valid enquiry ID and status are required." });
-  }
-  const result = await db.query(
-    `UPDATE event_enquiries
-     SET status = $1, updated_at = NOW()
-     WHERE id = $2
-     RETURNING id, status, updated_at`,
-    [body.data.status, id.data.id]
-  );
-  if (!result.rowCount) return reply.code(404).send({ error: "Enquiry not found." });
-  return reply.send({ enquiry: result.rows[0] });
-});
 
 app.post("/api/admin/media/upload-url", {
   preHandler: sameOriginAdminPreHandler
