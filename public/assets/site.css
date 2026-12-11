@@ -134,3 +134,29 @@ html,body,button,input,textarea,select,option,a,p,span,small,strong,em,label,h1,
 @media(min-width:901px){
  .site-header .main-nav{transform:translateX(-14px)}
 }
+
+/* Motion system: subtle transitions, scroll reveals and loading feedback */
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{opacity:1;transition:opacity .24s ease}
+body.page-leaving{opacity:.72}
+a,button,.primary-cta,.text-link,.content-card,.gallery-tile,.photo-placeholder,.map-panel,.site-header,.enquiry-form input,.enquiry-form textarea,.enquiry-form select{transition:color .22s ease,background-color .22s ease,border-color .22s ease,box-shadow .28s ease,transform .28s cubic-bezier(.2,.7,.2,1),opacity .28s ease}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #9bbd82;outline-offset:3px}
+.primary-cta:hover,.map-directions:hover,.enquiry-form button:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(32,67,31,.18)}
+.content-card:hover,.gallery-tile:hover,.photo-placeholder:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(38,59,39,.12)}
+.motion-ready{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1);transition-delay:var(--motion-delay,0ms)}
+.motion-ready.is-visible{opacity:1;transform:translateY(0)}
+.image-loading{opacity:.65;background:linear-gradient(100deg,#e4eadb 20%,#f4f6ee 40%,#e4eadb 60%);background-size:200% 100%;animation:geg-shimmer 1.4s ease-in-out infinite}
+.image-loaded{opacity:1;animation:none;background:transparent}
+#app:empty{min-height:60vh;display:grid;place-items:center}
+#app:empty::before{content:"";width:34px;height:34px;border:3px solid #dce7d2;border-top-color:#47783c;border-radius:50%;animation:geg-spin .8s linear infinite}
+.enquiry-form.is-submitting{opacity:.88;pointer-events:none}
+.enquiry-form.is-submitting button{position:relative;opacity:.75}
+.enquiry-form.is-submitting button::after{content:"";display:inline-block;width:13px;height:13px;margin-left:9px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:geg-spin .7s linear infinite}
+@keyframes geg-spin{to{transform:rotate(360deg)}}
+@keyframes geg-shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .motion-ready{opacity:1!important;transform:none!important}
+ body.page-leaving{opacity:1}
+}
