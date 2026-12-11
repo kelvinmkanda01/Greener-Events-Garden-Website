@@ -59,7 +59,7 @@ export async function createImageUploadUrl(
   return { key: objectKey, uploadUrl, publicUrl, headers: { "Content-Type": contentType } };
 }
 
-function hasExpectedImageSignature(bytes: Uint8Array, contentType: string): boolean {
+export function hasExpectedImageSignature(bytes: Uint8Array, contentType: string): boolean {
   const data = Buffer.from(bytes);
   if (contentType === "image/jpeg") {
     return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
