@@ -23,7 +23,6 @@ Image fields may be blank until the owner provides real assets. Non-empty image 
 
 - `GET /health` — application and database readiness.
 - `GET /api/public/content` — published content only.
-- `POST /api/public/enquiries` — validate and store a visitor event enquiry; same-origin, 3 requests per 15 minutes per IP, honeypot spam check.
 
 ### Administrator
 
@@ -33,14 +32,14 @@ Image fields may be blank until the owner provides real assets. Non-empty image 
 - `GET /api/admin/content` — retrieve the editable draft and its version.
 - `PUT /api/admin/content` — validate and save a draft; requires `expectedVersion`.
 - `POST /api/admin/content/publish` — publish the current validated draft; requires `expectedVersion`.
-- `GET /api/admin/enquiries` — list the latest 100 event enquiries, optionally filtered by status.
-- `PATCH /api/admin/enquiries/:id` — update an enquiry status (new, contacted, booked, declined or archived).
 - `GET /api/admin/media` — list uploaded media.
 - `POST /api/admin/media/upload-url` — request a short-lived direct upload URL.
 - `POST /api/admin/media/complete` — verify and register an uploaded object.
 - `DELETE /api/admin/media/:id` — delete a managed media object and its record.
 
-Public enquiry fields: name, email and message are required; phone, event type, preferred date and guest count are optional. Enquiries are stored in PostgreSQL and visible only to the authenticated administrator. The website confirms receipt but does not promise a booking. Email notifications are not configured; the administrator checks the protected inbox.
+## Enquiry flow
+
+The public enquiry form does not submit data to the backend or store visitor details in PostgreSQL. It validates the visitor's details in the browser, creates a pre-filled message, and opens a WhatsApp click-to-chat link for the venue's configured WhatsApp number. The visitor must review the message and press Send in WhatsApp. The website must never claim that an enquiry was sent merely because WhatsApp opened. The venue WhatsApp number is managed in the published contact details and must be in international format.
 
 All admin endpoints except login require a valid session. State-changing requests require a same-origin `Origin` header. Admin sessions use an HttpOnly, SameSite=Strict cookie. Login is rate limited.
 
