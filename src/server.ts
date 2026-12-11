@@ -29,7 +29,7 @@ import { emptySiteContent, siteContentSchema } from "./content-schema.js";
 const app = Fastify<RawServerDefault>({
   logger: true,
   bodyLimit: 1_100_000,
-  trustProxy: config.isProduction
+  trustProxy: config.isProduction ? 1 : false
 });
 
 const loginSchema = z.object({
@@ -99,15 +99,26 @@ app.get("/health", async (_request, reply) => {
   return reply.send({ status: "ok", service: "greener-events-garden-api" });
 });
 
-app.get("/api/public/content", async (_request, reply) => {
+app.get("/api/public/content", async (request, reply) => {
   const result = await db.query(
     "SELECT published_content, published_at FROM site_content WHERE id = 1"
   );
   const storedContent = result.rows[0]?.published_content;
+  if (!storedContent || Object.keys(storedContent).length === 0) {
+    return reply.send({
+      content: emptySiteContent,
+      publishedAt: result.rows[0]?.published_at ?? null
+    });
+  }
+
+  const validatedContent = siteContentSchema.safeParse(storedContent);
+  if (!validatedContent.success) {
+    request.log.error({ issues: validatedContent.error.issues }, "Published website content failed validation");
+    return reply.code(503).send({ error: "Published website content is temporarily unavailable." });
+  }
+
   return reply.send({
-    content: storedContent && Object.keys(storedContent).length > 0
-      ? storedContent
-      : emptySiteContent,
+    content: validatedContent.data,
     publishedAt: result.rows[0]?.published_at ?? null
   });
 });
