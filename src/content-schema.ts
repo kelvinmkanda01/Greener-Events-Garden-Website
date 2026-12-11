@@ -125,7 +125,7 @@ export const emptySiteContent: SiteContent = {
     primaryActionHref: "",
     backgroundImageUrl: ""
   },
-  about: { eyebrow: "", heading: "", body: "", imageUrl: "", imageAltText: "" },
+  about: { eyebrow: "", heading: "Our Story", body: "", imageUrl: "", imageAltText: "" },
   events: { heading: "", description: "", items: [] },
   services: { heading: "", description: "", items: [] },
   gallery: { heading: "", description: "", items: [] },
