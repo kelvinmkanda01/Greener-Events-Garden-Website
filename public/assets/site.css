@@ -160,3 +160,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
  .motion-ready{opacity:1!important;transform:none!important}
  body.page-leaving{opacity:1}
 }
+
+/* Improve readability of the copyright and legal links in the footer. */
+.footer-bottom{font-size:14px!important;line-height:2.1!important;padding:30px 20px!important;color:#e0e5da!important}
+.footer-bottom .footer-links{gap:clamp(16px,2.8vw,32px);margin-top:16px}
+.footer-bottom .footer-links a{font-size:14px!important;font-weight:700!important;line-height:1.6!important;color:#e0e5da!important}
+.footer-bottom .footer-links a:hover{color:#b8d39e!important}
+@media(max-width:560px){.footer-bottom{font-size:12px!important;padding:26px 16px!important}.footer-bottom .footer-links{gap:12px 18px}.footer-bottom .footer-links a{font-size:12px!important}}
