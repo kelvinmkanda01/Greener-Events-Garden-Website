@@ -117,7 +117,7 @@ export const siteContentSchema = z.object({
 export type SiteContent = z.infer<typeof siteContentSchema>;
 
 export const emptySiteContent: SiteContent = {
-  siteName: "Greene Events Garden",
+  siteName: "Greener Events Garden",
   tagline: "",
   navigation: [],
   hero: {
