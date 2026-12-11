@@ -9,7 +9,8 @@ const valid = {
   eventType: "Wedding",
   eventDate: "2027-06-12",
   guestCount: 120,
-  message: "We would like to enquire about hosting our wedding."
+  message: "We would like to enquire about hosting our wedding.",
+  channel: "whatsapp"
 };
 
 test("accepts a valid event enquiry and normalises optional fields", () => {
