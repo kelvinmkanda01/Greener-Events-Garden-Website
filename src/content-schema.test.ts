@@ -42,15 +42,34 @@ test("rejects external image URLs and non-HTTPS social links", () => {
   assert.equal(siteContentSchema.safeParse(badSocial).success, false);
 });
 
-test("accepts images only from the configured Cloudflare media path", () => {
+test("accepts only generated managed image URLs from the configured Cloudflare media path", () => {
+  const valid = "https://media.example.test/assets/site-media/550e8400-e29b-41d4-a716-446655440000.webp";
   const withManagedImage = {
     ...emptySiteContent,
-    hero: {
-      ...emptySiteContent.hero,
-      backgroundImageUrl: "https://media.example.test/assets/site-media/550e8400-e29b-41d4-a716-446655440000.webp"
-    }
+    hero: { ...emptySiteContent.hero, backgroundImageUrl: valid }
   };
-  const parsed = siteContentSchema.safeParse(withManagedImage);
-  if (!parsed.success) assert.fail(JSON.stringify(parsed.error.issues));
-  assert.equal(parsed.success, true);
+  assert.equal(siteContentSchema.safeParse(withManagedImage).success, true);
+
+  for (const invalid of [
+    "https://media.example.test/assets/site-media/not-a-generated-name.webp",
+    "https://media.example.test/assets/site-media/550e8400-e29b-41d4-a716-446655440000.webp/extra",
+    "https://media.example.test/assets/site-media/550e8400-e29b-41d4-a716-446655440000.webp?download=1",
+    "https://media.example.test/assets/site-media/550e8400-e29b-41d4-a716-446655440000.webp#fragment"
+  ]) {
+    const bad = {
+      ...emptySiteContent,
+      hero: { ...emptySiteContent.hero, backgroundImageUrl: invalid }
+    };
+    assert.equal(siteContentSchema.safeParse(bad).success, false, invalid);
+  }
+});
+
+test("rejects protocol-relative and credential-bearing navigation URLs", () => {
+  for (const href of ["//attacker.example/path", "/\\\\attacker.example/path", "https://user:pass@example.com/"]) {
+    const bad = {
+      ...emptySiteContent,
+      navigation: [{ label: "External", href }]
+    };
+    assert.equal(siteContentSchema.safeParse(bad).success, false, href);
+  }
 });
