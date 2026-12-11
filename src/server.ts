@@ -1,4 +1,6 @@
 import Fastify, { type RawServerDefault } from "fastify";
+import fastifyStatic from "@fastify/static";
+import { join } from "node:path";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -376,6 +378,16 @@ app.delete("/api/admin/media/:id", {
   await deleteManagedImage(asset.object_key);
   await db.query("DELETE FROM media_assets WHERE id = $1", [asset.id]);
   return reply.send({ deleted: true, id: asset.id });
+});
+
+app.get("/", async (_request, reply) => reply.sendFile("index.html"));
+app.get("/admin", async (_request, reply) => reply.sendFile("admin/index.html"));
+app.get("/admin/", async (_request, reply) => reply.sendFile("admin/index.html"));
+await app.register(fastifyStatic, {
+  root: join(process.cwd(), "dist", "public"),
+  prefix: "/",
+  maxAge: config.isProduction ? "1h" : 0,
+  immutable: false
 });
 
 app.addHook("onReady", async () => {
