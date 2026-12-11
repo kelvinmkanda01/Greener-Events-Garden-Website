@@ -29,7 +29,7 @@ import { emptySiteContent, siteContentSchema } from "./content-schema.js";
 const app = Fastify<RawServerDefault>({
   logger: true,
   bodyLimit: 1_100_000,
-  trustProxy: config.isProduction ? 1 : false
+  trustProxy: config.isProduction
 });
 
 const loginSchema = z.object({
