@@ -138,7 +138,6 @@ html,body,button,input,textarea,select,option,a,p,span,small,strong,em,label,h1,
 /* Motion system: subtle transitions, scroll reveals and loading feedback */
 html{scroll-behavior:smooth;scroll-padding-top:100px}
 body{opacity:1;transition:opacity .24s ease}
-body.page-leaving{opacity:.72}
 a,button,.primary-cta,.text-link,.content-card,.gallery-tile,.photo-placeholder,.map-panel,.site-header,.enquiry-form input,.enquiry-form textarea,.enquiry-form select{transition:color .22s ease,background-color .22s ease,border-color .22s ease,box-shadow .28s ease,transform .28s cubic-bezier(.2,.7,.2,1),opacity .28s ease}
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #9bbd82;outline-offset:3px}
 .primary-cta:hover,.map-directions:hover,.enquiry-form button:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(32,67,31,.18)}
@@ -158,7 +157,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
  html{scroll-behavior:auto}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
  .motion-ready{opacity:1!important;transform:none!important}
- body.page-leaving{opacity:1}
 }
 
 /* Improve readability of the copyright and legal links in the footer. */
