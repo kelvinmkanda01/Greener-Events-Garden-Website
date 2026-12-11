@@ -11,7 +11,7 @@ export const publicEnquirySchema = z.object({
   phone: optionalText(40),
   eventType: optionalText(100),
   eventDate: z.string().trim().max(10).refine(
-    (value) => value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value),
+    (value) => value === "" || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value),
     "Enter a valid event date."
   ).default(""),
   guestCount: z.union([z.literal(""), z.coerce.number().int().min(1).max(10000)]).optional().default(""),
