@@ -129,3 +129,8 @@ html,body,button,input,textarea,select,option,a,p,span,small,strong,em,label,h1,
 .empty-content h2{font-family:'Nunito',sans-serif!important;font-style:normal!important;font-weight:800!important;font-size:clamp(25px,3vw,38px)!important;line-height:1.2!important;letter-spacing:-.025em!important;color:#34452e!important}
 @media(max-width:900px){.site-header{padding:14px 20px!important;gap:12px!important}.site-header .wordmark{font-size:clamp(17px,3vw,24px)!important;max-width:calc(100% - 58px)}.site-header .main-nav{flex:0 0 auto}}
 @media(max-width:480px){.site-header{padding:12px 14px!important;min-height:70px!important}.site-header .wordmark{font-size:clamp(16px,4.2vw,20px)!important;max-width:calc(100vw - 90px);line-height:1.02}.site-header .menu-toggle{flex:0 0 auto}.site-header .social-nav{display:none!important}}
+
+/* Slightly shift desktop navigation left without affecting mobile menu layout */
+@media(min-width:901px){
+ .site-header .main-nav{transform:translateX(-14px)}
+}
